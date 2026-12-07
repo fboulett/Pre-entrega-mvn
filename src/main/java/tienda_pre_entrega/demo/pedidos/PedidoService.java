@@ -1,99 +1,93 @@
 package tienda_pre_entrega.demo.pedidos;
 
-import java.util.ArrayList;
-import java.util.HashMap;
+import java.util.List;
 import java.util.Map;
-import java.util.Scanner;
+import java.util.HashMap;
 
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
 
+import tienda_pre_entrega.demo.excepciones.PedidoNoEncontradoException;
 import tienda_pre_entrega.demo.excepciones.StockInsuficienteException;
 import tienda_pre_entrega.demo.productos.Producto;
 import tienda_pre_entrega.demo.productos.ProductoService;
+import tienda_pre_entrega.demo.usuarios.Usuario;
+import tienda_pre_entrega.demo.usuarios.UsuarioService;
 
 @Service
+@Transactional
 public class PedidoService {
+	private final PedidoRepository pedidoRepository;
+	private final UsuarioService usuarioService;
+	private final ProductoService productoService;
 
-	private final ArrayList<Pedido> pedidos = new ArrayList<>();
+	public PedidoService(PedidoRepository pedidoRepository, UsuarioService usuarioService,
+			ProductoService productoService) {
+		this.pedidoRepository = pedidoRepository;
+		this.usuarioService = usuarioService;
+		this.productoService = productoService;
+	}
 
-	public Pedido crearPedido(Scanner scanner, ProductoService productoService)
-			throws StockInsuficienteException {
-		int cantidadLineas = leerEnteroPositivo(scanner, "¿Cuántos productos deseas agregar al pedido? ");
+	public List<Pedido> listarPedidos() {
+		return pedidoRepository.findAll();
+	}
+
+	public Pedido buscarPorId(Long id) {
+		return pedidoRepository.findById(id)
+				.orElseThrow(() -> new PedidoNoEncontradoException(id));
+	}
+
+	public List<Pedido> listarPorUsuario(Long usuarioId) {
+		usuarioService.buscarPorId(usuarioId);
+		return pedidoRepository.findByUsuarioIdOrderByFechaCreacionDesc(usuarioId);
+	}
+
+	public Pedido crearPedido(PedidoRequest request) {
+		Usuario usuario = usuarioService.buscarPorId(request.usuarioId());
 		Pedido pedido = new Pedido();
-		Map<Integer, Long> cantidadesPorProducto = new HashMap<>();
+		pedido.setUsuario(usuario);
 
-		for (int i = 0; i < cantidadLineas; i++) {
-			System.out.println("Producto " + (i + 1) + " de " + cantidadLineas);
-			Producto producto = buscarProducto(scanner, productoService);
-			int cantidad = leerEnteroPositivo(scanner, "Cantidad: ");
-			long cantidadAcumulada = cantidadesPorProducto.getOrDefault(producto.getId(), 0L) + cantidad;
-			if (cantidadAcumulada > producto.getStock()) {
-				throw new StockInsuficienteException(producto, producto.getStock(), cantidadAcumulada);
+		Map<Long, Integer> cantidades = new HashMap<>();
+		for (PedidoRequest.LineaRequest lineaRequest : request.lineas()) {
+			cantidades.merge(lineaRequest.productoId(), lineaRequest.cantidad(), Integer::sum);
+		}
+
+		for (Map.Entry<Long, Integer> entrada : cantidades.entrySet()) {
+			Producto producto = productoService.buscarPorId(entrada.getKey());
+			int cantidad = entrada.getValue();
+			if (cantidad > producto.getStock()) {
+				throw new StockInsuficienteException(producto, producto.getStock(), cantidad);
 			}
-			cantidadesPorProducto.put(producto.getId(), cantidadAcumulada);
 			pedido.agregarLinea(new LineaPedido(producto, cantidad));
 		}
 
-		pedido.mostrarPedido();
-		System.out.print("¿Confirmas el pedido y el descuento de stock? (s/n): ");
-		if (!scanner.hasNextLine() || !"s".equalsIgnoreCase(scanner.nextLine().trim())) {
-			System.out.println("Pedido cancelado; no se modificó el stock.");
-			return null;
-		}
-
-		// El stock solo se descuenta después de validar todas las líneas y confirmar el pedido.
-		for (Map.Entry<Integer, Long> entrada : cantidadesPorProducto.entrySet()) {
-			Producto producto = productoService.buscarPorId(entrada.getKey());
-			producto.setStock(producto.getStock() - entrada.getValue().intValue());
-		}
-		pedidos.add(pedido);
-		return pedido;
+		pedido.setTotal(pedido.calcularTotal());
+		return pedidoRepository.save(pedido);
 	}
 
-	public void listarPedidos() {
-		if (pedidos.isEmpty()) {
-			System.out.println("No hay pedidos registrados.");
-			return;
+	public Pedido cambiarEstado(Long id, EstadoPedido estado) {
+		Pedido pedido = buscarPorId(id);
+		if (pedido.getEstado() == EstadoPedido.CANCELADO
+				|| pedido.getEstado() == EstadoPedido.ENTREGADO) {
+			throw new IllegalArgumentException("No se puede cambiar el estado de un pedido cerrado.");
 		}
-		System.out.println("=== Pedidos ===");
-		for (Pedido pedido : pedidos) {
-			System.out.printf("Pedido %d | Total: %.2f%n", pedido.getId(), pedido.calcularTotal());
+		if (estado == EstadoPedido.CONFIRMADO
+				&& pedido.getEstado() != EstadoPedido.CONFIRMADO) {
+			descontarStock(pedido);
 		}
+		pedido.setEstado(estado);
+		pedido.setTotal(pedido.calcularTotal());
+		return pedidoRepository.save(pedido);
 	}
 
-	private Producto buscarProducto(Scanner scanner, ProductoService productoService) {
-		while (true) {
-			int id = leerEntero(scanner, "ID del producto: ");
-			Producto producto = productoService.buscarPorId(id);
-			if (producto == null) {
-				System.out.println("No existe un producto con ese ID.");
-			} else {
-				return producto;
+	private void descontarStock(Pedido pedido) {
+		for (LineaPedido linea : pedido.getLineas()) {
+			Producto producto = linea.getProducto();
+			int nuevoStock = producto.getStock() - linea.getCantidad();
+			if (nuevoStock < 0) {
+				throw new StockInsuficienteException(producto, producto.getStock(), linea.getCantidad());
 			}
-		}
-	}
-
-	private int leerEnteroPositivo(Scanner scanner, String mensaje) {
-		while (true) {
-			int valor = leerEntero(scanner, mensaje);
-			if (valor > 0) {
-				return valor;
-			}
-			System.out.println("La cantidad debe ser mayor que cero.");
-		}
-	}
-
-	private int leerEntero(Scanner scanner, String mensaje) {
-		while (true) {
-			System.out.print(mensaje);
-			if (!scanner.hasNextLine()) {
-				throw new IllegalArgumentException("Se terminó la entrada durante la creación del pedido.");
-			}
-			try {
-				return Integer.parseInt(scanner.nextLine().trim());
-			} catch (NumberFormatException e) {
-				System.out.println("Escribe un número entero válido.");
-			}
+			producto.setStock(nuevoStock);
 		}
 	}
 }
