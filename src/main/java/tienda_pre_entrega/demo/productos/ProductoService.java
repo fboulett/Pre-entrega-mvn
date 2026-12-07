@@ -1,84 +1,88 @@
 package tienda_pre_entrega.demo.productos;
 
-import java.util.ArrayList;
 import java.util.List;
 
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
+
+import tienda_pre_entrega.demo.categorias.Categoria;
+import tienda_pre_entrega.demo.categorias.CategoriaRepository;
+import tienda_pre_entrega.demo.excepciones.CategoriaNoEncontradaException;
+import tienda_pre_entrega.demo.excepciones.ProductoNoEncontradoException;
 
 @Service
+@Transactional
 public class ProductoService {
+	private final ProductoRepository productoRepository;
+	private final CategoriaRepository categoriaRepository;
 
-	private final ArrayList<Producto> productos = new ArrayList<>();
-
-	public void agregarProducto(Producto producto) {
-		if (producto == null) {
-			throw new IllegalArgumentException("El producto no puede ser null.");
-		}
-		productos.add(producto);
+	public ProductoService(ProductoRepository productoRepository, CategoriaRepository categoriaRepository) {
+		this.productoRepository = productoRepository;
+		this.categoriaRepository = categoriaRepository;
 	}
 
-	public void listarProductos() {
-		if (productos.isEmpty()) {
-			System.out.println("No hay productos registrados.");
-			return;
-		}
-		System.out.println("=== Productos ===");
-		for (Producto producto : productos) {
-			producto.mostrarInfo();
-		}
+	public List<Producto> listarProductos() {
+		return productoRepository.findAll();
 	}
 
-	public Producto buscarPorId(int id) {
-		for (Producto producto : productos) {
-			if (producto.getId() == id) {
-				return producto;
-			}
-		}
-		return null;
+	public Producto buscarPorId(Long id) {
+		return productoRepository.findById(id)
+				.orElseThrow(() -> new ProductoNoEncontradoException(id));
 	}
 
-	public Producto buscarPorNombre(String nombre) {
-		if (nombre == null) {
-			return null;
-		}
-		for (Producto producto : productos) {
-			if (producto.getNombre().equalsIgnoreCase(nombre.trim())) {
-				return producto;
-			}
-		}
-		return null;
+	public List<Producto> buscarPorNombre(String nombre) {
+		return productoRepository.findByNombreContainingIgnoreCase(nombre);
 	}
 
-	public boolean actualizarProducto(int id, Double precio, Integer stock) {
+	public Producto agregarProducto(Producto producto) {
+		if (producto.getCategoria() != null && producto.getCategoria().getId() != null) {
+			Categoria categoria = categoriaRepository.findById(producto.getCategoria().getId())
+					.orElseThrow(() -> new CategoriaNoEncontradaException(producto.getCategoria().getId()));
+			producto.setCategoria(categoria);
+		}
+		return productoRepository.save(producto);
+	}
+
+	public Producto actualizarProducto(Long id, Producto cambios) {
+		Producto actual = buscarPorId(id);
+		actual.setNombre(cambios.getNombre());
+		actual.setDescripcion(cambios.getDescripcion());
+		actual.setPrecio(cambios.getPrecio());
+		actual.setImagen(cambios.getImagen());
+		actual.setStock(cambios.getStock());
+		if (cambios.getCategoria() != null && cambios.getCategoria().getId() != null) {
+			Categoria categoria = categoriaRepository.findById(cambios.getCategoria().getId())
+					.orElseThrow(() -> new CategoriaNoEncontradaException(cambios.getCategoria().getId()));
+			actual.setCategoria(categoria);
+		} else {
+			actual.setCategoria(null);
+		}
+		return productoRepository.save(actual);
+	}
+
+	public void eliminarProducto(Long id) {
 		Producto producto = buscarPorId(id);
-		if (producto == null || (precio == null && stock == null)) {
-			return false;
-		}
-		// Validar todos los cambios antes de aplicar alguno para evitar actualizaciones parciales.
-		if (precio != null && (!Double.isFinite(precio) || precio < 0)) {
-			throw new IllegalArgumentException("El precio debe ser un número finito no negativo.");
-		}
-		if (stock != null && stock < 0) {
-			throw new IllegalArgumentException("El stock no puede ser negativo.");
-		}
+		productoRepository.delete(producto);
+	}
+
+	public Producto actualizarPrecioYStock(Long id, Double precio, Integer stock) {
+		Producto producto = buscarPorId(id);
 		if (precio != null) {
+			if (!Double.isFinite(precio) || precio <= 0) {
+				throw new IllegalArgumentException("El precio debe ser mayor que cero.");
+			}
 			producto.setPrecio(precio);
 		}
 		if (stock != null) {
+			if (stock < 0) {
+				throw new IllegalArgumentException("El stock no puede ser negativo.");
+			}
 			producto.setStock(stock);
 		}
-		return true;
+		return productoRepository.save(producto);
 	}
 
-	public boolean eliminarProducto(int id, boolean confirmar) {
-		if (!confirmar) {
-			return false;
-		}
-		Producto producto = buscarPorId(id);
-		return producto != null && productos.remove(producto);
-	}
-
-	public List<Producto> obtenerProductos() {
-		return List.copyOf(productos);
+	public List<Producto> listarStockBajo(int minimo) {
+		return productoRepository.findByStockLessThanEqual(minimo);
 	}
 }

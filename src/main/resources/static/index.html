@@ -1,0 +1,205 @@
+<!doctype html>
+<html lang="es">
+<head>
+	<meta charset="UTF-8">
+	<meta name="viewport" content="width=device-width, initial-scale=1">
+	<meta name="theme-color" content="#ffffff">
+	<title>Tienda Apex | Tecnología para llegar más lejos</title>
+	<link rel="preconnect" href="https://fonts.googleapis.com">
+	<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+	<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Manrope:wght@500;600;700;800&display=swap">
+	<link rel="stylesheet" href="/styles.css">
+</head>
+<body>
+	<header class="site-header">
+		<div class="header-inner">
+			<a class="brand" href="/" aria-label="Tienda Apex, inicio" data-view="productos">
+				<span class="brand-mark">A</span>
+				<span class="brand-name">tienda<span>apex</span></span>
+			</a>
+			<nav class="store-nav" aria-label="Navegación principal">
+				<button class="nav-link active" data-view="productos">Tienda</button>
+				<button class="nav-link cart-nav" data-view="carrito">
+					Carrito <span id="cart-count" class="cart-count">0</span>
+				</button>
+			</nav>
+			<button id="admin-entry" class="admin-link" type="button">Administración</button>
+		</div>
+	</header>
+
+	<main class="site-main">
+		<section id="productos" class="page-section active">
+			<div class="hero">
+				<div class="hero-copy">
+					<span class="hero-kicker">TECNOLOGÍA QUE TE IMPULSA</span>
+					<h1>Todo lo que necesitas.<br><span>Un paso más adelante.</span></h1>
+					<p>Descubre equipos y accesorios elegidos para acompañar tus ideas, tu trabajo y tu próximo nivel.</p>
+					<button class="hero-button" data-view="catalogo">Explorar productos <span aria-hidden="true">→</span></button>
+				</div>
+				<div class="hero-art" role="img" aria-label="Tecnología y dispositivos electrónicos"></div>
+				<div class="hero-orb hero-orb-one"></div>
+				<div class="hero-orb hero-orb-two"></div>
+			</div>
+
+			<div id="catalogo" class="catalog-section">
+				<div class="catalog-heading">
+					<div>
+						<p class="section-kicker">NUESTRA SELECCIÓN</p>
+						<h2>Encuentra tu próximo favorito</h2>
+					</div>
+					<form id="search-form" class="search-box">
+						<label for="product-search" class="sr-only">Buscar productos</label>
+						<span class="search-icon" aria-hidden="true">⌕</span>
+						<input id="product-search" type="search" placeholder="Buscar productos...">
+						<button type="submit">Buscar</button>
+					</form>
+				</div>
+				<div class="catalog-filters">
+					<label class="sr-only" for="catalog-category">Filtrar por categoría</label>
+					<select id="catalog-category" class="category-filter">
+						<option value="">Todas las categorías</option>
+					</select>
+					<span id="product-result-count" class="result-count"></span>
+				</div>
+				<div id="product-grid" class="product-grid"></div>
+			</div>
+		</section>
+
+		<section id="carrito" class="page-section">
+			<div class="page-heading">
+				<p class="section-kicker">TU SELECCIÓN</p>
+				<h1>Tu carrito</h1>
+				<p>Revisa tus productos antes de confirmar el pedido.</p>
+			</div>
+			<div class="cart-layout">
+				<div id="cart-list" class="cart-list"></div>
+				<aside class="checkout-card">
+					<h2>Resumen del pedido</h2>
+					<div class="checkout-line"><span>Productos</span><span id="checkout-items">0</span></div>
+					<div class="checkout-total"><span>Total</span><strong id="cart-total">$0</strong></div>
+					<p id="checkout-user-note" class="checkout-note">Pedido de demostración.</p>
+					<button id="create-order" class="checkout-button" type="button">Continuar con la compra</button>
+					<button id="clear-cart" class="clear-cart-button" type="button">Vaciar carrito</button>
+					<div id="checkout-result" class="checkout-result" hidden></div>
+					<p class="secure-note"><span aria-hidden="true">✓</span> Compra segura · Stock verificado al confirmar</p>
+				</aside>
+			</div>
+			<button class="text-button" data-view="productos">← Seguir comprando</button>
+		</section>
+
+		<section id="administracion" class="page-section">
+			<div class="admin-heading">
+				<div>
+					<p class="section-kicker">PANEL INTERNO</p>
+					<h1>Administración</h1>
+					<p>Gestiona el catálogo, el inventario y los pedidos de Tienda Apex.</p>
+				</div>
+				<button id="back-to-store" class="secondary-button" type="button">Volver a la tienda</button>
+			</div>
+			<nav class="admin-tabs" aria-label="Secciones de administración">
+				<button class="admin-tab active" data-admin-panel="admin-productos">Productos</button>
+				<button class="admin-tab" data-admin-panel="admin-categorias">Categorías</button>
+				<button class="admin-tab" data-admin-panel="admin-stock">Inventario</button>
+				<button class="admin-tab" data-admin-panel="admin-pedidos">Pedidos</button>
+				<button class="admin-tab" data-admin-panel="admin-usuarios">Usuarios</button>
+			</nav>
+
+			<div id="admin-productos" class="admin-panel active">
+				<div class="admin-section-heading">
+					<div><h2>Productos</h2><p>Administra los productos visibles en la tienda.</p></div>
+					<button id="new-product" class="primary-button" type="button">+ Agregar producto</button>
+				</div>
+				<div id="product-form-panel" class="admin-form-card" hidden>
+					<h3 id="product-form-title">Agregar producto</h3>
+					<form id="product-form">
+						<input type="hidden" id="product-id">
+						<div class="form-grid">
+							<label>Nombre<input id="product-name" required maxlength="150"></label>
+							<label>Precio<input id="product-price" type="number" min="0.01" step="0.01" required></label>
+							<label>Stock<input id="product-stock" type="number" min="0" step="1" required></label>
+							<label>Categoría<select id="product-category"></select></label>
+						</div>
+						<label>Descripción<textarea id="product-description" maxlength="1000"></textarea></label>
+						<label>Imagen (URL)<input id="product-image" type="url" maxlength="1000"></label>
+						<div class="form-actions">
+							<button type="submit" class="primary-button">Guardar producto</button>
+							<button type="button" id="cancel-product" class="secondary-button">Cancelar</button>
+						</div>
+					</form>
+				</div>
+				<div id="admin-product-list" class="admin-data-list"></div>
+			</div>
+
+			<div id="admin-categorias" class="admin-panel">
+				<div class="admin-section-heading">
+					<div><h2>Categorías</h2><p>Organiza el catálogo para facilitar la búsqueda.</p></div>
+					<button id="new-category" class="primary-button" type="button">+ Nueva categoría</button>
+				</div>
+				<form id="category-form" class="admin-form-card" hidden>
+					<input id="category-id" type="hidden">
+					<div class="form-grid form-grid-category">
+						<label>Nombre<input id="category-name" required maxlength="100"></label>
+						<label>Descripción<input id="category-description" maxlength="500"></label>
+					</div>
+					<div class="form-actions">
+						<button type="submit" class="primary-button">Guardar categoría</button>
+						<button type="button" id="cancel-category" class="secondary-button">Cancelar</button>
+					</div>
+				</form>
+				<div id="category-list" class="admin-data-list"></div>
+			</div>
+
+			<div id="admin-stock" class="admin-panel">
+				<div class="admin-section-heading">
+					<div><h2>Inventario</h2><p>Productos que requieren reposición de stock.</p></div>
+				</div>
+				<div id="low-stock-list" class="admin-data-list"></div>
+			</div>
+
+			<div id="admin-pedidos" class="admin-panel">
+				<div class="admin-section-heading">
+					<div><h2>Pedidos</h2><p>Consulta pedidos y actualiza su estado.</p></div>
+					<label class="admin-filter">Usuario<select id="history-user"><option value="">Todos</option></select></label>
+				</div>
+				<div id="orders-list" class="admin-data-list"></div>
+			</div>
+
+			<div id="admin-usuarios" class="admin-panel">
+				<div class="admin-section-heading">
+					<div><h2>Usuarios</h2><p>Usuarios asociados a los pedidos de muestra.</p></div>
+				</div>
+				<div id="users-list" class="admin-data-list"></div>
+				<form id="user-form" class="admin-form-card">
+					<h3>Agregar usuario</h3>
+					<div class="form-grid form-grid-category">
+						<label>Nombre<input id="user-name" required maxlength="100"></label>
+						<label>Email<input id="user-email" type="email" required maxlength="150"></label>
+					</div>
+					<button type="submit" class="primary-button">Agregar usuario</button>
+				</form>
+			</div>
+		</section>
+	</main>
+
+	<footer class="site-footer">
+		<div class="footer-inner">
+			<a class="brand footer-brand" href="/" data-view="productos"><span class="brand-mark">A</span><span class="brand-name">tienda<span>apex</span></span></a>
+			<p>Tecnología para llegar más lejos.</p>
+			<span>© Tienda Apex</span>
+		</div>
+	</footer>
+
+	<div id="confirm-modal" class="modal" hidden>
+		<div class="modal-card" role="dialog" aria-modal="true" aria-labelledby="confirm-title">
+			<h2 id="confirm-title">Confirmar eliminación</h2>
+			<p id="confirm-message">¿Deseas eliminar este producto?</p>
+			<div class="modal-actions">
+				<button id="confirm-delete" class="danger-button" type="button">Eliminar</button>
+				<button id="cancel-delete" class="secondary-button" type="button">Cancelar</button>
+			</div>
+		</div>
+	</div>
+	<div id="toast" class="toast" role="status" aria-live="polite" hidden></div>
+	<script src="/app.js"></script>
+</body>
+</html>

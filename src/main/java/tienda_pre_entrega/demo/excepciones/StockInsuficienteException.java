@@ -2,7 +2,7 @@ package tienda_pre_entrega.demo.excepciones;
 
 import tienda_pre_entrega.demo.productos.Producto;
 
-public class StockInsuficienteException extends Exception {
+public class StockInsuficienteException extends RuntimeException {
 
 	private static final long serialVersionUID = 1L;
 

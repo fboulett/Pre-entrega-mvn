@@ -1,0 +1,21 @@
+services:
+  mysql:
+    image: mysql:8
+    container_name: tienda-apex-mysql
+    restart: unless-stopped
+    environment:
+      MYSQL_DATABASE: tienda_apex_db
+      MYSQL_ROOT_PASSWORD: ${DB_PASSWORD:-root}
+    ports:
+      - "${MYSQL_HOST_PORT:-3306}:3306"
+    volumes:
+      - tienda_apex_mysql:/var/lib/mysql
+    healthcheck:
+      test: ["CMD-SHELL", "mysqladmin ping -h 127.0.0.1 -uroot -p\"$${MYSQL_ROOT_PASSWORD}\" --silent"]
+      interval: 5s
+      timeout: 5s
+      retries: 20
+      start_period: 20s
+
+volumes:
+  tienda_apex_mysql:
